@@ -1,0 +1,35 @@
+[package]
+name = "image_metadata"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Reads EXIF, XMP, IPTC and AI marks from pictures stored in PostgreSQL"
+repository = "https://github.com/alexadams6ix/pg-image-metadata"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["pg18"]
+pg15 = ["pgrx/pg15", "pgrx-tests/pg15"]
+pg16 = ["pgrx/pg16", "pgrx-tests/pg16"]
+pg17 = ["pgrx/pg17", "pgrx-tests/pg17"]
+pg18 = ["pgrx/pg18", "pgrx-tests/pg18"]
+pg19 = ["pgrx/pg19", "pgrx-tests/pg19"]
+pg_test = []
+
+[dependencies]
+image_metadata_reader = { git = "https://github.com/alexadams6ix/duckdb-image-metadata", rev = "b8542324e146121a4b1e7a6003a3466b1aa7ed88" }
+pgrx = "=0.19.5"
+
+[dev-dependencies]
+pgrx-tests = "=0.19.5"
+
+[profile.dev]
+panic = "unwind"
+
+[profile.release]
+panic = "unwind"
+lto = "fat"
+codegen-units = 1

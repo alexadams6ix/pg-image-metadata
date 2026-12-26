@@ -1,0 +1,116 @@
+name: Test and package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    name: PostgreSQL ${{ matrix.pg }} on ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: [15, 16, 17, 18, 19]
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-22.04-arm' || 'ubuntu-22.04' }}
+    timeout-minutes: 45
+    env:
+      PG: ${{ matrix.pg }}
+      PG_CONFIG: /usr/lib/postgresql/${{ matrix.pg }}/bin/pg_config
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/cargo-pgrx
+          key: cargo-pgrx-0.19.5-${{ matrix.arch }}
+
+      - name: Install PostgreSQL and pgrx
+        run: |
+          sudo apt-get install -y -qq postgresql-common libclang-dev
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq "postgresql-$PG" "postgresql-server-dev-$PG"
+          [ -x ~/.cargo/bin/cargo-pgrx ] || cargo install --locked cargo-pgrx --version 0.19.5
+          cargo pgrx init "--pg$PG" "$PG_CONFIG"
+
+      - name: Check
+        run: |
+          cargo fmt -- --check
+          cargo clippy --locked --all-targets --no-default-features --features "pg$PG" -- -D warnings
+
+      - name: Test
+        run: |
+          sudo chown -R "$USER" "/usr/lib/postgresql/$PG" "/usr/share/postgresql/$PG"
+          cargo pgrx test "pg$PG"
+
+      - name: Package
+        run: |
+          cargo pgrx package --no-default-features --features "pg$PG" --pg-config "$PG_CONFIG"
+          version=$(cargo pkgid | sed 's/.*[#@]//')
+          name="postgresql-$PG-image-metadata"
+          root="target/release/image_metadata-pg$PG"
+          mkdir -p "$root/DEBIAN" "$root/usr/share/doc/$name"
+          cp LICENSE "$root/usr/share/doc/$name/copyright"
+          cat > "$root/DEBIAN/control" <<CONTROL
+          Package: $name
+          Version: $version
+          Architecture: ${{ matrix.arch }}
+          Maintainer: Imagera <support@imagera.ai>
+          Depends: postgresql-$PG, libc6 (>= 2.35)
+          Section: database
+          Priority: optional
+          Homepage: https://github.com/alexadams6ix/pg-image-metadata
+          Description: EXIF, XMP, IPTC and AI marks of pictures in PostgreSQL
+          CONTROL
+          dpkg-deb --build --root-owner-group "$root" "${name}_${version}_${{ matrix.arch }}.deb"
+
+      - name: Install the package and use it
+        run: |
+          sudo rm -f "/usr/lib/postgresql/$PG/lib/image_metadata.so" "/usr/share/postgresql/$PG"/extension/image_metadata*
+          sudo dpkg -i ./*.deb
+          sudo chown -R root: "/usr/lib/postgresql/$PG" "/usr/share/postgresql/$PG"
+          sudo pg_ctlcluster "$PG" main start || true
+          cp test/images/generated.png /tmp/generated.png
+          sudo -u postgres psql --cluster "$PG/main" -v ON_ERROR_STOP=1 -At \
+            -c "CREATE EXTENSION image_metadata" \
+            -c "SELECT version()" \
+            -c "SELECT * FROM image_metadata(pg_read_binary_file('/tmp/generated.png'))" | tee /dev/stderr | grep -q 'png|1024|1024|.*|generated|'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: postgresql-${{ matrix.pg }}-${{ matrix.arch }}
+          path: "*.deb"
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+
+      - name: Publish the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" ./*.deb --repo "$GITHUB_REPOSITORY" --title "image_metadata ${GITHUB_REF_NAME#v}" --generate-notes

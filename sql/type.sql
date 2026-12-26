@@ -1,0 +1,28 @@
+CREATE TYPE image_metadata AS (
+    format text,
+    width integer,
+    height integer,
+    orientation integer,
+    taken_at timestamp,
+    camera_make text,
+    camera_model text,
+    lens_model text,
+    focal_length double precision,
+    f_number double precision,
+    exposure_time double precision,
+    iso integer,
+    latitude double precision,
+    longitude double precision,
+    altitude double precision,
+    software text,
+    title text,
+    description text,
+    creator text,
+    copyright text,
+    keywords text[],
+    ai_origin text,
+    ai_evidence text,
+    ai_system text,
+    has_c2pa boolean
+);
+COMMENT ON TYPE image_metadata IS 'what a picture file says about itself';

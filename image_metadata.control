@@ -1,0 +1,6 @@
+comment = 'EXIF, XMP, IPTC and AI marks of pictures'
+default_version = '@CARGO_VERSION@'
+module_pathname = 'image_metadata'
+relocatable = true
+superuser = true
+trusted = true
