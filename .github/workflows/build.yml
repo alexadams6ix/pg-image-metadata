@@ -85,7 +85,7 @@ jobs:
           sudo rm -f "/usr/lib/postgresql/$PG/lib/image_metadata.so" "/usr/share/postgresql/$PG"/extension/image_metadata*
           sudo dpkg -i ./*.deb
           sudo chown -R root: "/usr/lib/postgresql/$PG" "/usr/share/postgresql/$PG"
-          sudo pg_ctlcluster "$PG" main start || true
+          sudo pg_createcluster --start "$PG" main
           cp test/images/generated.png /tmp/generated.png
           sudo -u postgres psql --cluster "$PG/main" -v ON_ERROR_STOP=1 -At \
             -c "CREATE EXTENSION image_metadata" \
