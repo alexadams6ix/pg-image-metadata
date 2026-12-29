@@ -70,7 +70,7 @@ On Debian and Ubuntu, take the package for your version from the
 ARM, and also fit Debian 12 and everything newer:
 
 ```shell
-sudo apt install ./postgresql-18-image-metadata_0.1.0_amd64.deb
+sudo apt install ./postgresql-18-image-metadata_0.1.1_amd64.deb
 ```
 
 From source you need Rust and the headers of your PostgreSQL:
@@ -83,7 +83,8 @@ cargo pgrx init --pg18 "$(which pg_config)"
 cargo pgrx install --release --pg-config "$(which pg_config)"
 ```
 
-Then `CREATE EXTENSION image_metadata;` in your database. The extension is trusted, so whoever may create objects in a
+Then `CREATE EXTENSION image_metadata;` in your database, or `ALTER EXTENSION image_metadata UPDATE;` where an older
+version was there before. The extension is trusted, so whoever may create objects in a
 database can add it there without being a superuser. Hosted databases such as Amazon RDS only allow the extensions on
 their own list, and this one is not on it.
 
@@ -93,7 +94,7 @@ their own list, and this one is not on it.
 |---|---|---|
 | `format` | `text` | the file itself: `jpeg`, `png`, `webp`, `heic`, `avif`, `tiff` or `gif` |
 | `width`, `height` | `integer` | the file itself, before the picture is turned |
-| `orientation` | `integer` | EXIF, 1 to 8: how to turn the picture before showing it |
+| `orientation` | `integer` | EXIF, then XMP, 1 to 8: how to turn the picture before showing it |
 | `taken_at` | `timestamp` | EXIF, then XMP. The time on the clock of the camera, without a time zone. A date alone becomes midnight |
 | `camera_make`, `camera_model`, `lens_model` | `text` | EXIF, then XMP |
 | `focal_length` | `double precision` | EXIF, in millimetres |
@@ -103,7 +104,8 @@ their own list, and this one is not on it.
 | `latitude`, `longitude` | `double precision` | EXIF, in degrees. South and west are negative |
 | `altitude` | `double precision` | EXIF, in metres |
 | `software` | `text` | EXIF, then XMP, then PNG text |
-| `title`, `description`, `creator`, `copyright` | `text` | XMP, then EXIF, then PNG text |
+| `title` | `text` | XMP, then PNG text |
+| `description`, `creator`, `copyright` | `text` | XMP, then EXIF, then PNG text |
 | `keywords` | `text[]` | XMP |
 | `ai_origin` | `text` | see below |
 | `ai_evidence` | `text` | see below |

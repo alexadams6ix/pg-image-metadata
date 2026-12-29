@@ -684,7 +684,7 @@ dependencies = [
 
 [[package]]
 name = "image_metadata"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "image_metadata_reader",
  "pgrx",
@@ -694,7 +694,7 @@ dependencies = [
 [[package]]
 name = "image_metadata_reader"
 version = "0.1.0"
-source = "git+https://github.com/alexadams6ix/duckdb-image-metadata?rev=b8542324e146121a4b1e7a6003a3466b1aa7ed88#b8542324e146121a4b1e7a6003a3466b1aa7ed88"
+source = "git+https://github.com/alexadams6ix/duckdb-image-metadata?rev=1b11051f1f09decdf3da730af31cecff6b3f37fe#1b11051f1f09decdf3da730af31cecff6b3f37fe"
 dependencies = [
  "miniz_oxide",
  "roxmltree",
